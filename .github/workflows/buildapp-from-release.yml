@@ -57,7 +57,7 @@ env:
 jobs:
     build:
         name: Build RyukGram from Release
-        runs-on: macos-latest
+        runs-on: macos-26-intel
         permissions:
             contents: read
 
@@ -81,14 +81,25 @@ jobs:
 
             - name: Install Dependencies
               run: brew install dpkg
-
+           
             - name: Install IPA tooling (cyan + ipapatch)
               run: |
+                set -euo pipefail
                 pip install --force-reinstall https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
                 mkdir -p "$HOME/.local/bin"
-                curl -fLo "$HOME/.local/bin/ipapatch" https://github.com/asdfzxcvbn/ipapatch/releases/download/v2.1.3/ipapatch.macos-arm64
+
+                case "$(uname -m)" in
+                  arm64) ARCH="arm64" ;;
+                  x86_64) ARCH="amd64" ;;
+                  *) echo "Unsupported architecture"; exit 1 ;;
+                esac
+
+                echo "Downloading ipapatch for macOS ${ARCH}"
+                curl -fLo "$HOME/.local/bin/ipapatch" "https://github.com/asdfzxcvbn/ipapatch/releases/download/v2.1.3/ipapatch.macos-${ARCH}"
                 chmod +x "$HOME/.local/bin/ipapatch"
+                file "$HOME/.local/bin/ipapatch"
                 echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
 
             - name: Resolve release tag
               id: tag
